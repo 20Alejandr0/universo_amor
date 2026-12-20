@@ -1,0 +1,763 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Universo Para Ti ❤️</title>
+  <style>
+    :root {
+      --glass-bg: rgba(14, 10, 30, 0.52);
+      --glass-border: rgba(255, 255, 255, 0.22);
+      --text-main: #ffffff;
+      --text-sub: rgba(255, 232, 244, 0.8);
+      --accent: #ff77b7;
+    }
+    body.day-mode {
+      --glass-bg: rgba(255, 255, 255, 0.46);
+      --glass-border: rgba(255, 255, 255, 0.72);
+      --text-main: #1b2d4d;
+      --text-sub: rgba(27, 45, 77, 0.82);
+      --accent: #ff5b8a;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+      background: #050212;
+      transition: background 1.4s ease;
+    }
+    body.day-mode {
+      background: linear-gradient(180deg, #4fa8f5 0%, #8ed1fc 48%, #ffe7d6 100%);
+    }
+    #wrap { position: fixed; inset: 0; z-index: 1; }
+
+    /* Controles en la esquina superior derecha */
+    .corner-controls {
+      position: fixed;
+      top: max(16px, env(safe-area-inset-top));
+      right: max(16px, env(safe-area-inset-right));
+      z-index: 10;
+      display: flex;
+      gap: 10px;
+    }
+    .icon-btn {
+      width: 44px;
+      height: 44px;
+      border-radius: 50%;
+      border: 1px solid var(--glass-border);
+      background: var(--glass-bg);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      color: var(--text-main);
+      font-size: 20px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.22);
+      transition: transform 0.18s ease, background 0.4s ease, border-color 0.4s ease;
+    }
+    .icon-btn:hover { transform: scale(1.08); }
+    .icon-btn:active { transform: scale(0.94); }
+
+    /* Indicador sutil en esquina superior izquierda */
+    .corner-title {
+      position: fixed;
+      top: max(18px, env(safe-area-inset-top));
+      left: max(18px, env(safe-area-inset-left));
+      z-index: 10;
+      pointer-events: none;
+      color: var(--text-main);
+      text-shadow: 0 2px 16px rgba(0, 0, 0, 0.35);
+      transition: color 0.8s ease;
+    }
+    .corner-title h1 {
+      font-family: Georgia, "Times New Roman", serif;
+      font-style: italic;
+      font-size: clamp(17px, 4vw, 22px);
+      font-weight: 500;
+      letter-spacing: 0.01em;
+    }
+    .corner-title p {
+      font-size: 11.5px;
+      color: var(--text-sub);
+      margin-top: 2px;
+      letter-spacing: 0.04em;
+    }
+
+    /* Etiqueta central sobre el corazón */
+    .heart-label {
+      position: fixed;
+      left: 50%;
+      top: 47%;
+      transform: translate(-50%, -50%);
+      z-index: 4;
+      pointer-events: none;
+      font-family: Georgia, "Times New Roman", serif;
+      font-style: italic;
+      font-size: clamp(22px, 5vw, 34px);
+      font-weight: 600;
+      color: #ffffff;
+      text-shadow:
+        0 0 14px rgba(255, 110, 180, 0.9),
+        0 0 32px rgba(255, 255, 255, 0.55);
+      letter-spacing: 0.03em;
+      transition: color 0.8s ease, text-shadow 0.8s ease;
+    }
+    body.day-mode .heart-label {
+      color: #fffdf8;
+      text-shadow:
+        0 2px 18px rgba(255, 90, 130, 0.75),
+        0 0 28px rgba(255, 210, 120, 0.8);
+    }
+
+    /* Hint inferior */
+    .bottom-hint {
+      position: fixed;
+      bottom: max(16px, env(safe-area-inset-bottom));
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 8;
+      pointer-events: none;
+      padding: 8px 16px;
+      border-radius: 999px;
+      background: var(--glass-bg);
+      border: 1px solid var(--glass-border);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      color: var(--text-sub);
+      font-size: 12px;
+      white-space: nowrap;
+      transition: background 0.5s ease, color 0.5s ease, border-color 0.5s ease;
+    }
+
+    /* Visor modal al tocar una foto */
+    .photo-modal {
+      position: fixed;
+      inset: 0;
+      z-index: 30;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      background: rgba(6, 4, 14, 0.78);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+    }
+    .photo-modal.show { display: flex; }
+    .modal-card {
+      max-width: min(92vw, 400px);
+      background: rgba(20, 16, 36, 0.92);
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      border-radius: 20px;
+      padding: 14px;
+      text-align: center;
+      color: #fff;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.6);
+    }
+    body.day-mode .modal-card {
+      background: rgba(255, 255, 255, 0.94);
+      color: #1b2d4d;
+      border-color: rgba(255, 255, 255, 0.9);
+    }
+    .modal-card img {
+      width: 100%;
+      max-height: 58vh;
+      object-fit: cover;
+      border-radius: 14px;
+      display: block;
+    }
+    .modal-card p {
+      margin-top: 12px;
+      font-family: Georgia, "Times New Roman", serif;
+      font-style: italic;
+      font-size: 18px;
+    }
+  </style>
+</head>
+<body>
+  <div id="wrap"></div>
+
+  <div class="corner-title">
+    <h1 id="modeTitle">Nuestro Universo</h1>
+    <p id="modeSubtitle">Noche de estrellas</p>
+  </div>
+
+  <div class="corner-controls">
+    <button class="icon-btn" id="themeBtn" title="Cambiar entre noche y día">☀️</button>
+    <button class="icon-btn" id="audioBtn" title="Silenciar / Activar música">🔇</button>
+  </div>
+
+  <div class="heart-label" id="heartLabel">Te amo</div>
+  <div class="bottom-hint">Arrastra para girar • Pellizca o usa rueda para zoom • Toca el ☀️ para ir al día</div>
+
+  <div class="photo-modal" id="photoModal">
+    <div class="modal-card">
+      <img id="modalImg" src="" alt="Recuerdo" />
+      <p id="modalCaption"></p>
+    </div>
+  </div>
+
+  <audio id="bgMusic" loop preload="auto"></audio>
+
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.169.0/examples/jsm/"
+      }
+    }
+  </script>
+
+  <script type="module">
+    import * as THREE from "three";
+    import { OrbitControls } from "three/addons/controls/OrbitControls.js";
+
+    // ========================================================
+    // CONFIGURACIÓN — EDITA SOLO ESTA SECCIÓN
+    // ========================================================
+    const CONFIG = {
+      // Coloca tu archivo .mp3 en la misma carpeta que este HTML (o pon un link directo .mp3)
+      musicaUrl: "cancion.mp3",
+      volumenMusica: 0.4, // 40% de volumen como pediste
+
+      textoCentroNoche: "Te amo",
+      textoCentroDia: "Eres mi sol",
+
+      // Fotos de NOCHE: súbelas a una carpeta llamada "fotos" junto a tu HTML
+      // Si alguna imagen aún no existe, se mostrará una tarjeta romántica de respaldo automáticamente.
+      fotosNoche: [
+        { src: "noche1.jpeg", caption: "Amor de mi vida" },
+        { src: "noche2.jpeg", caption: "Mi lugar favorito" },
+        { src: "noche3.jpeg", caption: "Eres mi estrella" },
+        { src: "noche4.jpeg", caption: "Siempre juntos" },
+        { src: "noche5.jpeg", caption: "Te adoro" },
+        { src: "noche6.jpeg", caption: "Contigo todo brilla" },
+        { src: "noche7.jpeg", caption: "" },
+        { src: "noche8.jpeg", caption: "" },
+        { src: "noche9.jpeg", caption: "" },
+        { src: "noche10.jpeg", caption: "" }
+      ],
+
+      // Fotos de DÍA: otras fotos distintas cuando presionan el sol ☀️
+      fotosDia: [
+        { src: "dia1.jpeg", caption: "Tu sonrisa ilumina mi día" },
+        { src: "dia2.jpeg", caption: "Caminando juntos" },
+        { src: "dia3.jpeg", caption: "Mi paz en la tierra" },
+        { src: "dia4.jpeg", caption: "Cada mañana contigo" },
+        { src: "dia5.jpeg", caption: "Eres mi alegría" },
+        { src: "dia6.jpeg", caption: "Te elijo hoy y siempre" },
+        { src: "dia7.jpeg", caption: "" },
+        { src: "dia8.jpeg", caption: "" },
+        { src: "dia9.jpeg", caption: "" },
+        { src: "dia10.jpeg", caption: "" },
+      ],
+
+      // Frases flotantes de NOCHE
+      frasesNoche: [
+        "Te amo",
+        "Amor de mi vida",
+        "Eres preciosa",
+        "Me encantas",
+        "Te adoro",
+        "Eres mi todo",
+        "Siempre juntos",
+        "Eres única",
+        "My Love",
+        "Mi universo",
+        "Eres mi destino",
+        "Contigo hasta el infinito"
+      ],
+
+      // Frases flotantes de DÍA
+      frasesDia: [
+        "Buenos días, mi vida",
+        "Eres mi luz",
+        "Contigo todo es más bonito",
+        "Mi cielo favorito",
+        "Tu risa es mi melodía",
+        "A tu lado soy feliz",
+        "Mi sol en días grises",
+        "Te pienso en cada nube",
+        "Libre como el viento",
+        "Mi persona favorita",
+        "Hoy y siempre tú",
+        "Gracias por existir"
+      ]
+    };
+    // ========================================================
+
+    const themeBtn = document.getElementById("themeBtn");
+    const audioBtn = document.getElementById("audioBtn");
+    const modeTitle = document.getElementById("modeTitle");
+    const modeSubtitle = document.getElementById("modeSubtitle");
+    const heartLabel = document.getElementById("heartLabel");
+    const audio = document.getElementById("bgMusic");
+    const photoModal = document.getElementById("photoModal");
+    const modalImg = document.getElementById("modalImg");
+    const modalCaption = document.getElementById("modalCaption");
+
+    // Audio al 40%
+    audio.src = CONFIG.musicaUrl;
+    audio.volume = CONFIG.volumenMusica;
+    let musicStarted = false;
+
+    function toggleMusic(forcePlay = false) {
+      if (forcePlay || audio.paused) {
+        audio.play().then(() => {
+          musicStarted = true;
+          audioBtn.textContent = "🔊";
+        }).catch(() => {});
+      } else {
+        audio.pause();
+        audioBtn.textContent = "🔇";
+      }
+    }
+    audioBtn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      toggleMusic(false);
+    });
+    // Arranca la música con el primer toque/clic en la página (requisito de navegadores móviles)
+    const startAudioOnce = () => {
+      if (!musicStarted) toggleMusic(true);
+      window.removeEventListener("pointerdown", startAudioOnce);
+    };
+    window.addEventListener("pointerdown", startAudioOnce);
+
+    // Escena Three.js
+    const wrap = document.getElementById("wrap");
+    const scene = new THREE.Scene();
+
+    const camera = new THREE.PerspectiveCamera(48, innerWidth / innerHeight, 0.1, 200);
+    camera.position.set(0, 2.2, 13.5);
+
+    const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: "high-performance" });
+    renderer.setSize(innerWidth, innerHeight);
+    renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+    wrap.appendChild(renderer.domElement);
+
+    const controls = new OrbitControls(camera, renderer.domElement);
+    controls.enableDamping = true;
+    controls.dampingFactor = 0.06;
+    controls.enablePan = false;
+    controls.minDistance = 5.5;
+    controls.maxDistance = 24;
+    controls.autoRotate = true;
+    controls.autoRotateSpeed = 0.45;
+
+    // Textura circular suave para partículas
+    function makeDotTexture(hex) {
+      const c = document.createElement("canvas");
+      c.width = 64;
+      c.height = 64;
+      const g = c.getContext("2d");
+      const grad = g.createRadialGradient(32, 32, 2, 32, 32, 32);
+      grad.addColorStop(0, "#ffffff");
+      grad.addColorStop(0.35, hex);
+      grad.addColorStop(1, "rgba(0,0,0,0)");
+      g.fillStyle = grad;
+      g.fillRect(0, 0, 64, 64);
+      const tex = new THREE.CanvasTexture(c);
+      return tex;
+    }
+
+    // Textura de frase flotante
+    function makeTextSprite(text, isDay) {
+      const c = document.createElement("canvas");
+      c.width = 512;
+      c.height = 128;
+      const g = c.getContext("2d");
+      g.clearRect(0, 0, 512, 128);
+      g.font = "italic 600 40px Georgia, serif";
+      g.textAlign = "center";
+      g.textBaseline = "middle";
+      if (isDay) {
+        g.fillStyle = "#1b355e";
+        g.shadowColor = "rgba(255, 255, 255, 0.9)";
+        g.shadowBlur = 12;
+      } else {
+        g.fillStyle = "#ffeef7";
+        g.shadowColor = "rgba(255, 110, 185, 0.85)";
+        g.shadowBlur = 16;
+      }
+      g.fillText(text, 256, 64);
+      const tex = new THREE.CanvasTexture(c);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      const sp = new THREE.Sprite(new THREE.SpriteMaterial({
+        map: tex,
+        transparent: true,
+        depthWrite: false
+      }));
+      sp.scale.set(3.2, 0.8, 1);
+      return sp;
+    }
+
+    // Textura de tarjeta de foto (con respaldo bonito si aún no han subido el archivo)
+    function makeFallbackPhotoTexture(caption, idx, isDay) {
+      const c = document.createElement("canvas");
+      c.width = 320;
+      c.height = 380;
+      const g = c.getContext("2d");
+      // Marco estilo Polaroid
+      g.fillStyle = isDay ? "rgba(255,255,255,0.96)" : "rgba(255,248,252,0.94)";
+      g.fillRect(0, 0, 320, 380);
+
+      // Fondo interior degradado
+      const palettesNight = [["#ff69b4", "#4f2a7a"], ["#8e44ad", "#2c3e50"], ["#e84393", "#6c5ce7"]];
+      const palettesDay = [["#74b9ff", "#ffeaa7"], ["#fab1a0", "#81ecec"], ["#ff7675", "#74b9ff"]];
+      const pal = (isDay ? palettesDay : palettesNight)[idx % 3];
+      const grad = g.createLinearGradient(0, 0, 320, 300);
+      grad.addColorStop(0, pal[0]);
+      grad.addColorStop(1, pal[1]);
+      g.fillStyle = grad;
+      g.fillRect(18, 18, 284, 284);
+
+      g.font = "96px sans-serif";
+      g.textAlign = "center";
+      g.textBaseline = "middle";
+      g.fillText(isDay ? "☀️" : "❤️", 160, 152);
+
+      g.fillStyle = isDay ? "#23395d" : "#2d1438";
+      g.font = "italic 600 22px Georgia, serif";
+      g.fillText(caption.slice(0, 22), 160, 342);
+
+      const tex = new THREE.CanvasTexture(c);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      return tex;
+    }
+
+    const loader = new THREE.TextureLoader();
+    const interactivePhotos = [];
+
+    function makePhotoSprite(item, idx, isDay) {
+      const mat = new THREE.SpriteMaterial({
+        map: makeFallbackPhotoTexture(item.caption, idx, isDay),
+        transparent: true,
+        depthWrite: false
+      });
+      // Intenta cargar la foto real de la carpeta fotos/
+      loader.load(
+        item.src,
+        (realTex) => {
+          realTex.colorSpace = THREE.SRGBColorSpace;
+          // Pintar dentro de marco polaroid para que se vea elegante
+          const img = realTex.image;
+          const c = document.createElement("canvas");
+          c.width = 320;
+          c.height = 380;
+          const g = c.getContext("2d");
+          g.fillStyle = "rgba(255,255,255,0.96)";
+          g.fillRect(0, 0, 320, 380);
+          // Recorte cuadrado centrado (cover)
+          const minSide = Math.min(img.width, img.height);
+          const sx = (img.width - minSide) / 2;
+          const sy = (img.height - minSide) / 2;
+          g.drawImage(img, sx, sy, minSide, minSide, 18, 18, 284, 284);
+          g.fillStyle = "#23395d";
+          g.font = "italic 600 21px Georgia, serif";
+          g.textAlign = "center";
+          g.textBaseline = "middle";
+          g.fillText(item.caption.slice(0, 24), 160, 342);
+          const framedTex = new THREE.CanvasTexture(c);
+          framedTex.colorSpace = THREE.SRGBColorSpace;
+          mat.map = framedTex;
+          mat.needsUpdate = true;
+        },
+        undefined,
+        () => {} // si no existe, deja el respaldo bonito
+      );
+
+      const sp = new THREE.Sprite(mat);
+      sp.scale.set(1.65, 1.96, 1);
+      sp.userData = { src: item.src, caption: item.caption, isFallback: true };
+      interactivePhotos.push(sp);
+      return sp;
+    }
+
+    // Grupos para alternar Noche / Día
+    const nightGroup = new THREE.Group();
+    const dayGroup = new THREE.Group();
+    dayGroup.visible = false;
+    scene.add(nightGroup, dayGroup);
+
+    // --------------------------------------------------------
+    // CORAZÓN 3D DE PARTÍCULAS (CENTRO) — visible en ambos modos
+    // --------------------------------------------------------
+    const heartCount = 2600;
+    const heartPositions = new Float32Array(heartCount * 3);
+    for (let i = 0; i < heartCount; i++) {
+      // Distribución paramétrica 3D de corazón
+      const t = Math.random() * Math.PI * 2;
+      const fill = Math.pow(Math.random(), 0.45);
+      const x = 16 * Math.pow(Math.sin(t), 3) * fill;
+      const y = (13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t)) * fill;
+      const thickness = (1 - Math.abs(fill - 0.85)) * 4.5 + 1.2;
+      const z = (Math.random() - 0.5) * thickness;
+      heartPositions[i * 3] = x * 0.145;
+      heartPositions[i * 3 + 1] = y * 0.145 + 0.9;
+      heartPositions[i * 3 + 2] = z * 0.145;
+    }
+    const heartGeo = new THREE.BufferGeometry();
+    heartGeo.setAttribute("position", new THREE.BufferAttribute(heartPositions, 3));
+    const heartMat = new THREE.PointsMaterial({
+      size: 0.16,
+      map: makeDotTexture("#ff85c0"),
+      transparent: true,
+      opacity: 0.95,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false
+    });
+    const heartPoints = new THREE.Points(heartGeo, heartMat);
+    scene.add(heartPoints);
+
+    // --------------------------------------------------------
+    // MODO NOCHE: Universo de estrellas + Galaxia espiral
+    // --------------------------------------------------------
+    const starCount = 2400;
+    const starPos = new Float32Array(starCount * 3);
+    for (let i = 0; i < starCount * 3; i += 3) {
+      const r = 12 + Math.random() * 48;
+      const th = Math.random() * Math.PI * 2;
+      const ph = Math.acos(2 * Math.random() - 1);
+      starPos[i] = r * Math.sin(ph) * Math.cos(th);
+      starPos[i + 1] = r * Math.cos(ph);
+      starPos[i + 2] = r * Math.sin(ph) * Math.sin(th);
+    }
+    const stars = new THREE.Points(
+      new THREE.BufferGeometry().setAttribute("position", new THREE.BufferAttribute(starPos, 3)),
+      new THREE.PointsMaterial({ size: 0.15, map: makeDotTexture("#e9dcff"), transparent: true, opacity: 0.9, depthWrite: false })
+    );
+    nightGroup.add(stars);
+
+    // Galaxia espiral debajo del corazón (como en video_1.mp4)
+    const galCount = 3200;
+    const galPos = new Float32Array(galCount * 3);
+    const galCol = new Float32Array(galCount * 3);
+    const cInner = new THREE.Color("#ffffff");
+    const cOuter = new THREE.Color("#c084fc");
+    for (let i = 0; i < galCount; i++) {
+      const radius = Math.pow(Math.random(), 1.45) * 9.5;
+      const branch = (i % 4) * ((Math.PI * 2) / 4);
+      const spin = radius * 0.95;
+      const spread = (Math.random() - 0.5) * (0.28 + radius * 0.12);
+      const x = Math.cos(branch + spin) * radius + spread;
+      const z = Math.sin(branch + spin) * radius + spread;
+      const y = (Math.random() - 0.5) * (0.45 / (1 + radius * 0.35)) - 2.35;
+      galPos[i * 3] = x;
+      galPos[i * 3 + 1] = y;
+      galPos[i * 3 + 2] = z;
+
+      const mix = cInner.clone().lerp(cOuter, radius / 9.5);
+      galCol[i * 3] = mix.r;
+      galCol[i * 3 + 1] = mix.g;
+      galCol[i * 3 + 2] = mix.b;
+    }
+    const galGeo = new THREE.BufferGeometry();
+    galGeo.setAttribute("position", new THREE.BufferAttribute(galPos, 3));
+    galGeo.setAttribute("color", new THREE.BufferAttribute(galCol, 3));
+    const galaxy = new THREE.Points(
+      galGeo,
+      new THREE.PointsMaterial({
+        size: 0.14,
+        vertexColors: true,
+        map: makeDotTexture("#ffffff"),
+        transparent: true,
+        opacity: 0.9,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false
+      })
+    );
+    nightGroup.add(galaxy);
+
+    // Fotos y frases orbitales de NOCHE
+    CONFIG.fotosNoche.forEach((item, i) => {
+      const sp = makePhotoSprite(item, i, false);
+      const ang = (i / CONFIG.fotosNoche.length) * Math.PI * 2;
+      const rad = 6.0 + (i % 2) * 1.4;
+      sp.position.set(Math.cos(ang) * rad, Math.sin(i * 1.7) * 1.9 + 0.5, Math.sin(ang) * rad);
+      nightGroup.add(sp);
+    });
+    CONFIG.frasesNoche.forEach((txt, i) => {
+      const sp = makeTextSprite(txt, false);
+      const ang = (i / CONFIG.frasesNoche.length) * Math.PI * 2 + 0.25;
+      const rad = 5.4 + (i % 3) * 1.35;
+      sp.position.set(Math.cos(ang) * rad, ((i % 5) - 2) * 1.05 + 0.4, Math.sin(ang) * rad);
+      nightGroup.add(sp);
+    });
+
+    // --------------------------------------------------------
+    // MODO DÍA: Sol brillante, nubes 3D esponjosas y aves
+    // --------------------------------------------------------
+    const sunSprite = new THREE.Sprite(
+      new THREE.SpriteMaterial({
+        map: makeDotTexture("#ffd966"),
+        transparent: true,
+        opacity: 0.95,
+        depthWrite: false
+      })
+    );
+    sunSprite.scale.set(9.5, 9.5, 1);
+    sunSprite.position.set(-7.5, 6.5, -14);
+    dayGroup.add(sunSprite);
+
+    // Nubes 3D hechas con racimos de esferas blancas suaves
+    const clouds = [];
+    const cloudMat = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.9 });
+    for (let c = 0; c < 11; c++) {
+      const cg = new THREE.Group();
+      const puffs = 4 + (c % 3);
+      for (let p = 0; p < puffs; p++) {
+        const mesh = new THREE.Mesh(
+          new THREE.SphereGeometry(0.65 + Math.random() * 0.45, 14, 14),
+          cloudMat
+        );
+        mesh.position.set((p - puffs / 2) * 0.72, (Math.random() - 0.5) * 0.28, (Math.random() - 0.5) * 0.4);
+        cg.add(mesh);
+      }
+      const ang = (c / 11) * Math.PI * 2;
+      const rad = 7.5 + Math.random() * 7;
+      cg.position.set(Math.cos(ang) * rad, (Math.random() - 0.35) * 4.5 - 0.5, Math.sin(ang) * rad);
+      cg.userData = { speed: 0.004 + Math.random() * 0.006 };
+      clouds.push(cg);
+      dayGroup.add(cg);
+    }
+
+    // Aves animadas (alas que aletean en V)
+    const birds = [];
+    const birdMat = new THREE.MeshBasicMaterial({ color: 0x243b55, side: THREE.DoubleSide });
+    for (let b = 0; b < 12; b++) {
+      const bg = new THREE.Group();
+      const wingGeo = new THREE.PlaneGeometry(0.45, 0.14);
+      const wingL = new THREE.Mesh(wingGeo, birdMat);
+      const wingR = new THREE.Mesh(wingGeo, birdMat);
+      wingL.position.x = -0.22;
+      wingR.position.x = 0.22;
+      bg.add(wingL, wingR);
+
+      const radius = 5.5 + Math.random() * 4.5;
+      const angle = (b / 12) * Math.PI * 2;
+      const yBase = 1.6 + Math.random() * 3.2;
+      bg.userData = { radius, angle, speed: 0.18 + Math.random() * 0.14, yBase, wingL, wingR, phase: Math.random() * Math.PI * 2 };
+      birds.push(bg);
+      dayGroup.add(bg);
+    }
+
+    // Fotos y frases orbitales de DÍA
+    CONFIG.fotosDia.forEach((item, i) => {
+      const sp = makePhotoSprite(item, i, true);
+      const ang = (i / CONFIG.fotosDia.length) * Math.PI * 2;
+      const rad = 6.0 + (i % 2) * 1.3;
+      sp.position.set(Math.cos(ang) * rad, Math.sin(i * 1.5) * 1.7 + 0.5, Math.sin(ang) * rad);
+      dayGroup.add(sp);
+    });
+    CONFIG.frasesDia.forEach((txt, i) => {
+      const sp = makeTextSprite(txt, true);
+      const ang = (i / CONFIG.frasesDia.length) * Math.PI * 2 + 0.2;
+      const rad = 5.3 + (i % 3) * 1.3;
+      sp.position.set(Math.cos(ang) * rad, ((i % 5) - 2) * 1.0 + 0.4, Math.sin(ang) * rad);
+      dayGroup.add(sp);
+    });
+
+    // Alternar NOCHE ↔ DÍA
+    let isDay = false;
+    function applyMode() {
+      document.body.classList.toggle("day-mode", isDay);
+      nightGroup.visible = !isDay;
+      dayGroup.visible = isDay;
+      themeBtn.textContent = isDay ? "🌙" : "☀️";
+      modeTitle.textContent = isDay ? "Nuestro Cielo" : "Nuestro Universo";
+      modeSubtitle.textContent = isDay ? "Día soleado" : "Noche de estrellas";
+      heartLabel.textContent = isDay ? CONFIG.textoCentroDia : CONFIG.textoCentroNoche;
+
+      if (isDay) {
+        heartMat.map = makeDotTexture("#ff5b8a");
+        heartMat.blending = THREE.NormalBlending;
+        heartMat.size = 0.18;
+      } else {
+        heartMat.map = makeDotTexture("#ff85c0");
+        heartMat.blending = THREE.AdditiveBlending;
+        heartMat.size = 0.16;
+      }
+      heartMat.needsUpdate = true;
+    }
+    themeBtn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      isDay = !isDay;
+      applyMode();
+    });
+
+    // Raycaster para abrir la foto en grande al tocarla
+    const raycaster = new THREE.Raycaster();
+    const pointer = new THREE.Vector2();
+    let downX = 0, downY = 0;
+    renderer.domElement.addEventListener("pointerdown", (e) => { downX = e.clientX; downY = e.clientY; });
+    renderer.domElement.addEventListener("pointerup", (e) => {
+      if (Math.hypot(e.clientX - downX, e.clientY - downY) > 6) return;
+      pointer.x = (e.clientX / innerWidth) * 2 - 1;
+      pointer.y = -(e.clientY / innerHeight) * 2 + 1;
+      raycaster.setFromCamera(pointer, camera);
+      const activeList = interactivePhotos.filter(sp => sp.parent && sp.parent.visible);
+      const hits = raycaster.intersectObjects(activeList, false);
+      if (hits.length) {
+        const hit = hits[0].object;
+        modalImg.src = hit.userData.src;
+        modalCaption.textContent = hit.userData.caption;
+        modalImg.onerror = () => { modalImg.style.display = "none"; };
+        modalImg.onload = () => { modalImg.style.display = "block"; };
+        photoModal.classList.add("show");
+      }
+    });
+    photoModal.addEventListener("click", () => photoModal.classList.remove("show"));
+
+    addEventListener("resize", () => {
+      camera.aspect = innerWidth / innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(innerWidth, innerHeight);
+    });
+
+    const clock = new THREE.Clock();
+    function animate() {
+      const t = clock.getElapsedTime();
+
+      // Latido sutil del corazón 3D
+      const beat = 1 + Math.sin(t * 2.8) * 0.035;
+      heartPoints.scale.setScalar(beat);
+      heartPoints.rotation.y = Math.sin(t * 0.35) * 0.22;
+
+      if (!isDay) {
+        galaxy.rotation.y = t * 0.14;
+        stars.rotation.y = t * 0.015;
+      } else {
+        clouds.forEach((cg) => {
+          cg.position.x += cg.userData.speed;
+          if (cg.position.x > 16) cg.position.x = -16;
+        });
+        birds.forEach((bg) => {
+          const d = bg.userData;
+          d.angle += d.speed * 0.016;
+          bg.position.set(
+            Math.cos(d.angle) * d.radius,
+            d.yBase + Math.sin(t * 2 + d.phase) * 0.22,
+            Math.sin(d.angle) * d.radius
+          );
+          bg.lookAt(
+            Math.cos(d.angle + 0.1) * d.radius,
+            d.yBase,
+            Math.sin(d.angle + 0.1) * d.radius
+          );
+          const flap = Math.sin(t * 9 + d.phase) * 0.55;
+          d.wingL.rotation.z = flap;
+          d.wingR.rotation.z = -flap;
+        });
+      }
+
+      controls.update();
+      renderer.render(scene, camera);
+      requestAnimationFrame(animate);
+    }
+    animate();
+  </script>
+</body>
+</html>
